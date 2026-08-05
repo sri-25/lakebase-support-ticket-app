@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Support Desk{% endblock %} · Internal Support Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="top-accent"></div>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('list_tickets') }}">
+      <span class="brand-mark">S</span>
+      <span class="brand-text">Internal Support Desk</span>
+    </a>
+    <span class="subtitle">Powered by Databricks Apps + Lakebase</span>
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <div id="confirm-overlay" class="modal-overlay" hidden>
+    <div class="modal-box">
+      <p id="confirm-message" class="modal-message"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="confirm-cancel">Cancel</button>
+        <button type="button" class="btn-danger-solid" id="confirm-ok">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Custom confirm modal, used in place of the browser's native confirm()
+    // for destructive actions -- wire any <form data-confirm="..."> to it.
+    (function () {
+      const overlay = document.getElementById("confirm-overlay");
+      const messageEl = document.getElementById("confirm-message");
+      const cancelBtn = document.getElementById("confirm-cancel");
+      const okBtn = document.getElementById("confirm-ok");
+      let pendingForm = null;
+
+      document.querySelectorAll("form[data-confirm]").forEach(function (form) {
+        form.addEventListener("submit", function (e) {
+          if (form.dataset.confirmed === "true") return; // already approved, let it through
+          e.preventDefault();
+          pendingForm = form;
+          messageEl.textContent = form.dataset.confirm;
+          overlay.hidden = false;
+        });
+      });
+
+      cancelBtn.addEventListener("click", function () {
+        overlay.hidden = true;
+        pendingForm = null;
+      });
+
+      overlay.addEventListener("click", function (e) {
+        if (e.target === overlay) {
+          overlay.hidden = true;
+          pendingForm = null;
+        }
+      });
+
+      okBtn.addEventListener("click", function () {
+        if (pendingForm) {
+          pendingForm.dataset.confirmed = "true";
+          pendingForm.submit();
+        }
+        overlay.hidden = true;
+      });
+
+      // Cmd/Ctrl+Enter submits the form the user is currently typing in.
+      document.addEventListener("keydown", function (e) {
+        const isSubmitCombo = (e.metaKey || e.ctrlKey) && e.key === "Enter";
+        if (!isSubmitCombo) return;
+        const active = document.activeElement;
+        if (!active) return;
+        const form = active.closest("form");
+        if (form && (active.tagName === "TEXTAREA" || active.tagName === "INPUT")) {
+          form.requestSubmit ? form.requestSubmit() : form.submit();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

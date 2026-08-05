@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Not Found{% endblock %}
+{% block content %}
+  <div class="card empty-state">
+    <h1 style="font-size: 18px;">Ticket not found</h1>
+    <p>The ticket you're looking for doesn't exist.</p>
+    <a class="btn" href="{{ url_for('list_tickets') }}">Back to all tickets</a>
+  </div>
+{% endblock %}

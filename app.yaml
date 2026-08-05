@@ -1,0 +1,10 @@
+# PGHOST/PGDATABASE/PGPORT/PGSSLMODE/PGUSER come from the attached Lakebase
+# resource automatically. PGENDPOINT is set explicitly below since it didn't
+# reliably show up at runtime through the CLI deploy path -- this value is
+# just an identifier (which Lakebase project/branch/endpoint), not a secret.
+
+command: ['flask', '--app', 'app.py', 'run', '--host', '0.0.0.0', '--port', '8000']
+
+env:
+  - name: PGENDPOINT
+    value: 'projects/ticketing-system-db/branches/production/endpoints/primary'

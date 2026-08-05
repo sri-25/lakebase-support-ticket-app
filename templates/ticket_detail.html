@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Ticket #{{ ticket.ticket_id }}{% endblock %}
+{% block content %}
+
+  <a class="back-link" href="{{ url_for('list_tickets') }}">&larr; All tickets</a>
+
+  <div class="card">
+    <div class="ticket-header">
+      <div>
+        <div class="ticket-id">Ticket #{{ ticket.ticket_id }}</div>
+        <h1>{{ ticket.title }}</h1>
+        <div class="ticket-meta" style="color: var(--color-text-muted); font-size: 13px;">
+          Opened by {{ ticket.created_by }} on {{ ticket.created_at.strftime('%b %d, %Y %H:%M') }}
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
+        <span class="badge badge-{{ ticket.status }}">{{ ticket.status.replace('_', ' ') }}</span>
+        <span class="priority priority-{{ ticket.priority }}">{{ ticket.priority }} priority</span>
+        {% if ticket.status != 'resolved' %}
+          <form method="post" action="{{ url_for('update_status', ticket_id=ticket.ticket_id) }}">
+            <input type="hidden" name="status" value="resolved">
+            <button class="btn-quick-action" type="submit">Mark Resolved</button>
+          </form>
+        {% else %}
+          <form method="post" action="{{ url_for('update_status', ticket_id=ticket.ticket_id) }}">
+            <input type="hidden" name="status" value="open">
+            <button class="btn-quick-action" type="submit">Reopen</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="status-tracker">
+      {% for s in statuses %}
+        <div class="tracker-step {% if loop.index0 < status_index %}completed{% elif loop.index0 == status_index %}current{% endif %}">
+          <span class="tracker-dot"></span>
+          <span class="tracker-label">{{ s.replace('_', ' ')|capitalize }}</span>
+        </div>
+        {% if not loop.last %}
+          <div class="tracker-line {% if loop.index0 < status_index %}completed{% endif %}"></div>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <hr style="border: none; border-top: 1px solid var(--color-border); margin: 20px 0;">
+
+    <form class="status-form" method="post" action="{{ url_for('update_status', ticket_id=ticket.ticket_id) }}">
+      <label for="status" style="margin-bottom: 0;">Update status:</label>
+      <select id="status" name="status">
+        {% for s in statuses %}
+          <option value="{{ s }}" {% if s == ticket.status %}selected{% endif %}>{{ s.replace('_', ' ') }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-secondary" type="submit">Save</button>
+    </form>
+
+    <form method="post"
+          action="{{ url_for('delete_ticket', ticket_id=ticket.ticket_id) }}"
+          style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-border);"
+          data-confirm="Delete ticket #{{ ticket.ticket_id }} and all its messages? This cannot be undone.">
+      <button class="btn btn-danger" type="submit">Delete Ticket</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Watchers ({{ watchers|length }})</h2>
+    {% if watchers %}
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;">
+        {% for w in watchers %}
+          <form method="post"
+                action="{{ url_for('remove_watcher', ticket_id=ticket.ticket_id, watcher_id=w.watcher_id) }}"
+                style="display: inline;">
+            <button class="watcher-chip" type="submit" title="Remove watcher">
+              {{ w.watcher_email }} &times;
+            </button>
+          </form>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="color: var(--color-text-muted); font-size: 14px; margin-top: 0;">No one is watching this ticket yet.</p>
+    {% endif %}
+    <form class="inline-form two-col" method="post" action="{{ url_for('add_watcher', ticket_id=ticket.ticket_id) }}">
+      <div>
+        <label for="watcher_email">Add a watcher</label>
+        <input type="text" id="watcher_email" name="watcher_email" placeholder="e.g. manager@company.com">
+      </div>
+      <div style="align-self: end;">
+        <button class="btn btn-secondary" type="submit">Add</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Messages ({{ messages|length }})</h2>
+    {% if messages %}
+      <div class="messages">
+        {% for m in messages %}
+          <div class="message-bubble">
+            <div class="message-meta">
+              <span>{{ m.author }}</span>
+              <span>{{ m.created_at.strftime('%b %d, %Y %H:%M') }}</span>
+            </div>
+            <div class="message-text">{{ m.message_text }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="color: var(--color-text-muted); font-size: 14px;">No messages yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Add a message</h2>
+    <form class="inline-form" method="post" action="{{ url_for('add_message', ticket_id=ticket.ticket_id) }}">
+      <div>
+        <label for="message_text">Message</label>
+        <textarea id="message_text" name="message_text" placeholder="Type an update or reply..." required></textarea>
+      </div>
+      <div>
+        <label for="author">Your name or email</label>
+        <input type="text" id="author" name="author" placeholder="e.g. it.support" required>
+      </div>
+      <div>
+        <button class="btn" type="submit">Add Message</button>
+      </div>
+    </form>
+  </div>
+
+{% endblock %}

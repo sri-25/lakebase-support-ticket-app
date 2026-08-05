@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}All Tickets{% endblock %}
+{% block content %}
+
+  <div class="card">
+    <h2>Open a new ticket</h2>
+    <form class="inline-form three-col" method="post" action="{{ url_for('create_ticket') }}">
+      <div style="position: relative;">
+        <label for="title">Title</label>
+        <input type="text" id="title" name="title" placeholder="e.g. Cannot access shared drive" required autocomplete="off">
+        <div id="similar-tickets" class="similar-tickets"></div>
+      </div>
+      <div>
+        <label for="created_by">Your name or email</label>
+        <input type="text" id="created_by" name="created_by" placeholder="e.g. jane.doe@company.com" required>
+      </div>
+      <div>
+        <label for="priority">Priority</label>
+        <select id="priority" name="priority">
+          {% for p in priorities %}
+            <option value="{{ p }}" {% if p == 'medium' %}selected{% endif %}>{{ p|capitalize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <button class="btn" type="submit">Create Ticket</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-card stat-card-open">
+      <span class="stat-value">{{ stats.open_count }}</span>
+      <span class="stat-label">Open</span>
+    </div>
+    <div class="stat-card stat-card-progress">
+      <span class="stat-value">{{ stats.in_progress_count }}</span>
+      <span class="stat-label">In Progress</span>
+    </div>
+    <div class="stat-card stat-card-resolved">
+      <span class="stat-value">{{ stats.resolved_count }}</span>
+      <span class="stat-label">Resolved</span>
+    </div>
+    <div class="stat-card stat-card-highlight">
+      <span class="stat-value">{{ stats.high_priority_count }}</span>
+      <span class="stat-label">High Priority</span>
+    </div>
+  </div>
+
+  <div class="page-header">
+    <h1>All Tickets</h1>
+    <span class="count">{{ tickets|length }} shown</span>
+  </div>
+
+  <form class="filter-bar" method="get" action="{{ url_for('list_tickets') }}">
+    <span class="filter-label">Filter</span>
+    <select name="status">
+      <option value="">All statuses</option>
+      {% for s in statuses %}
+        <option value="{{ s }}" {% if s == selected_status %}selected{% endif %}>{{ s.replace('_', ' ')|capitalize }}</option>
+      {% endfor %}
+    </select>
+    <select name="priority">
+      <option value="">All priorities</option>
+      {% for p in priorities %}
+        <option value="{{ p }}" {% if p == selected_priority %}selected{% endif %}>{{ p|capitalize }}</option>
+      {% endfor %}
+    </select>
+    <select name="min_days_open">
+      <option value="">Any age</option>
+      <option value="3" {% if selected_days == '3' %}selected{% endif %}>Open 3+ days</option>
+      <option value="7" {% if selected_days == '7' %}selected{% endif %}>Open 7+ days</option>
+      <option value="14" {% if selected_days == '14' %}selected{% endif %}>Open 14+ days</option>
+      <option value="30" {% if selected_days == '30' %}selected{% endif %}>Open 30+ days</option>
+    </select>
+    <button class="btn btn-secondary" type="submit">Filter</button>
+    {% if filters_active %}
+      <a class="back-link" style="margin-bottom: 0;" href="{{ url_for('list_tickets') }}">Clear filters</a>
+    {% endif %}
+  </form>
+
+  {% if tickets %}
+    <div class="ticket-list">
+      {% for t in tickets %}
+        <a class="ticket-row" href="{{ url_for('ticket_detail', ticket_id=t.ticket_id) }}">
+          <div class="ticket-main">
+            <span class="ticket-title">#{{ t.ticket_id }} &middot; {{ t.title }}</span>
+            <span class="ticket-meta">Opened by {{ t.created_by }} on {{ t.created_at.strftime('%b %d, %Y %H:%M') }}</span>
+          </div>
+          <div class="ticket-right">
+            <span class="msg-count">{{ t.message_count }} message{{ 's' if t.message_count != 1 else '' }}</span>
+            <span class="priority priority-{{ t.priority }}">{{ t.priority }}</span>
+            <span class="badge badge-{{ t.status }}">{{ t.status.replace('_', ' ') }}</span>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card empty-state">
+      {% if filters_active %}
+        No tickets match these filters. <a href="{{ url_for('list_tickets') }}">Clear filters</a> to see everything.
+      {% else %}
+        No tickets yet. Create the first one above.
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <script>
+    // Live "does this already exist?" check while typing a new ticket title,
+    // so people can find an existing fix instead of filing a duplicate.
+    (function () {
+      const input = document.getElementById("title");
+      const box = document.getElementById("similar-tickets");
+      let timer = null;
+
+      input.addEventListener("input", function () {
+        clearTimeout(timer);
+        const q = input.value.trim();
+        if (q.length < 3) {
+          box.innerHTML = "";
+          box.style.display = "none";
+          return;
+        }
+        timer = setTimeout(function () {
+          fetch("{{ url_for('search_tickets') }}?q=" + encodeURIComponent(q))
+            .then(function (r) { return r.json(); })
+            .then(function (results) {
+              if (!results.length) {
+                box.innerHTML = "";
+                box.style.display = "none";
+                return;
+              }
+              box.innerHTML =
+                '<div class="similar-tickets-label">Similar tickets already exist:</div>' +
+                results.map(function (t) {
+                  return '<a class="similar-ticket-item" href="/tickets/' + t.ticket_id + '">' +
+                    '#' + t.ticket_id + ' &middot; ' + t.title +
+                    ' <span class="badge badge-' + t.status + '">' + t.status.replace('_', ' ') + '</span>' +
+                    '</a>';
+                }).join("");
+              box.style.display = "block";
+            });
+        }, 300);
+      });
+
+      document.addEventListener("click", function (e) {
+        if (!box.contains(e.target) && e.target !== input) {
+          box.style.display = "none";
+        }
+      });
+    })();
+  </script>
+
+{% endblock %}
