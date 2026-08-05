@@ -31,6 +31,10 @@ Every one of these reads from or writes to Lakebase directly. Nothing in the UI 
 **Lakebase — `ticket_messages` table**
 ![ticket_messages table](screenshots/09_lakebase_ticket_messages_table.png)
 
+##Demo
+
+https://github.com/user-attachments/assets/5b226e99-f320-42df-9248-e6f180ace9a0
+
 ## Architecture
 
 - **App:** Flask, deployed as a Databricks App
